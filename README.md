@@ -10,7 +10,7 @@
 手动搭图，也可以让 AI 根据真实结果查找模块、修改配置、继续拼接。
 
 ![Version](https://img.shields.io/badge/version-0.3.2-8b5cf6)
-![Nodes](https://img.shields.io/badge/源码内置节点-529-0ea5e9)
+![Nodes](https://img.shields.io/badge/源码内置节点-530-0ea5e9)
 ![Rust](https://img.shields.io/badge/引擎-Rust-f97316?logo=rust&logoColor=white)
 ![Tauri](https://img.shields.io/badge/桌面-Tauri%202-24c8db?logo=tauri&logoColor=white)
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue)
@@ -186,7 +186,7 @@ macOS 上可使用对应的 `Cmd` 组合键。节点快捷键只在画布内生�
 目录由 Rust 注册表统一定义，模块侧栏、模块页面、搜索菜单、帮助、AI 与 MCP 共用。编码与解码通常使用独立节点，同方向的算法变体通过参数选择。
 
 <details>
-<summary><b>展开当前源码的 529 个内置节点分类概览</b></summary>
+<summary><b>展开当前源码的 530 个内置节点分类概览</b></summary>
 
 数量核对日期：2026-10-28。一级分类共 18 个，含用于本地扩展的「自定义」。
 
@@ -195,7 +195,7 @@ macOS 上可使用对应的 `Cmd` 组合键。节点快捷键只在画布内生�
 | 输入输出 | 9 | 文本、文件、图片输入输出；文件产物保存与读取 |
 | 编码解码 | 135 | Base 家族（含 DXBase64）、传输编码（含 MIME/BinHex）、字符集、花式编码 |
 | 文本与数据 | 34 | 文本处理、URL Query/Cookie、JSON ↔ Base64url、Data URI、Rison、MIME 分段解析、SSH 公钥字段与指纹 |
-| 进制与数值 | 141 | 进制、位与字节、Varint、数论、时间日期、地址与单位、UUID/ObjectID、UNIX 权限、地理编码、海明码、颜色互转与分析、素性检验与候选生成、大整数/位运算计算器、单位换算、BTC/ETH 地址识别 |
+| 进制与数值 | 142 | 进制、位与字节、Varint、数论、时间日期、地址与单位、UUID/ObjectID、UNIX 权限、地理编码、海明码、颜色互转与分析、素性检验与候选生成、大整数/位运算计算器、单位换算、BTC/ETH/Nano 地址识别 |
 | 古典密码 | 21 | ROT、凯撒、仿射、Playfair、Polybius、栅栏、Enigma |
 | 现代密码 | 14 | AES、DES、Blowfish、RC4、ChaCha、Salsa、RSA、PGP、HMAC |
 | 哈希与校验 | 14 | MD5、SHA、SHA3、RIPEMD、BLAKE2、SM3、CRC、bcrypt |
@@ -241,7 +241,7 @@ macOS 上可使用对应的 `Cmd` 组合键。节点快捷键只在画布内生�
 | 现有候选待核验 | 49 | 已找到可能对应的能力，尚未完成兼容验收 |
 | 待迁入 | 608 | 后续批次需要实现或确认覆盖方式 |
 
-**529 个节点不等于 529 项上游操作已迁移。** 一个操作可能拆成多个方向节点，也可能由某个节点的参数模式覆盖；名称相似不计完成。当前自主解题闭环的实测，也不代表上游所有“一把梭”或组合分析能力已完成迁移。
+**530 个节点不等于 530 项上游操作已迁移。** 一个操作可能拆成多个方向节点，也可能由某个节点的参数模式覆盖；名称相似不计完成。当前自主解题闭环的实测，也不代表上游所有“一把梭”或组合分析能力已完成迁移。
 
 [迁移说明](docs/ebctf-migration.md) · [完整操作清单](docs/ebctf-operations.md) · [机器可读清单](docs/ebctf-migration.json) · [人工验收记录](docs/ebctf-acceptance.json)
 
