@@ -1,10 +1,15 @@
-//! Offline Bitcoin address inspection and Ethereum EIP-55 checksums.
+//! Offline Bitcoin address inspection, Ethereum EIP-55 checksums and Nano (XNO)
+//! account checksums.
 use super::{
     basex, bech32_codec as bech,
     codec_support::{document_text, help},
     numeric_support::space,
     prelude::*,
     transport_codecs::err,
+};
+use blake2::{
+    digest::{Update, VariableOutput},
+    Blake2bVar,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -225,6 +230,94 @@ fn ethereum(raw: &str) -> Result<Inspection, CoreError> {
         metadata,
     })
 }
+const NANO_ALPHABET: &[u8; 32] = b"13456789abcdefghijkmnopqrstuwxyz";
+/// Nano account: `nano_`/`xrb_` + 60 base32 chars = 4 zero bits + 256-bit
+/// public key + 40-bit checksum (Blake2b-40 of the key, bytes reversed).
+fn nano(raw: &str) -> Result<Inspection, CoreError> {
+    let (prefix, body) = if let Some(b) = raw.strip_prefix("nano_") {
+        ("nano_", b)
+    } else if let Some(b) = raw.strip_prefix("xrb_") {
+        ("xrb_", b)
+    } else {
+        return Err(err("Nano 地址需要 nano_ 或 xrb_ 前缀"));
+    };
+    if body.len() != 60 {
+        return Err(err("Nano 地址前缀后需要 60 个字符"));
+    }
+    let mut bits = Vec::with_capacity(300);
+    for b in body.bytes() {
+        let v = NANO_ALPHABET
+            .iter()
+            .position(|&c| c == b)
+            .ok_or_else(|| err("Nano 地址字符无效（仅小写 13456789abcdefghijkmnopqrstuwxyz）"))?;
+        bits.extend((0..5).rev().map(|i| (v >> i) & 1 == 1));
+    }
+    if bits[..4].iter().any(|&b| b) {
+        return Err(err("Nano 地址首字符必须为 1 或 3"));
+    }
+    let bytes = |range: &[bool]| -> Vec<u8> {
+        range
+            .chunks(8)
+            .map(|c| c.iter().fold(0u8, |a, &b| a << 1 | b as u8))
+            .collect()
+    };
+    let public_key = bytes(&bits[4..260]);
+    let checksum = bytes(&bits[260..]);
+    let mut hasher = Blake2bVar::new(5).map_err(|_| err("Blake2b 初始化失败"))?;
+    hasher.update(&public_key);
+    let mut calculated = [0u8; 5];
+    hasher
+        .finalize_variable(&mut calculated)
+        .map_err(|_| err("Blake2b 计算失败"))?;
+    calculated.reverse();
+    let valid = checksum == calculated;
+    let address = format!("nano_{body}");
+    let text = format!(
+        "=== Nano 地址识别（XNO）===\n地址: {raw}\n前缀: {prefix}{}\n公钥: {} (32 字节)\n校验和: {}  →  计算: {}  {}",
+        if prefix == "xrb_" { "（旧前缀，规范地址见下）" } else { "" },
+        hex::encode_upper(&public_key),
+        hex::encode(&checksum),
+        hex::encode(calculated),
+        if valid {
+            "✓ Blake2b-40 校验通过"
+        } else {
+            "✗ 不匹配：地址可能损坏或输入有误"
+        }
+    );
+    let metadata = json!({"raw":raw,"address":address,"prefix":prefix,"encoding":"Nano Base32","publicKeyHex":hex::encode_upper(&public_key),"length":32,"checksum":hex::encode(&checksum),"calculatedChecksum":hex::encode(calculated),"checksumValid":valid,"valid":valid});
+    Ok(Inspection {
+        text,
+        address,
+        payload: public_key,
+        script: None,
+        valid,
+        metadata,
+    })
+}
+struct NanoAddress;
+impl Node for NanoAddress {
+    fn run(&self, inputs: &PortMap, p: &Value, ctx: &mut NodeCtx) -> Result<PortMap, CoreError> {
+        ctx.cancel.check()?;
+        let input = in_text(inputs, "text")?;
+        if input.len() > 4096 {
+            return Err(err("地址输入最多 4096 字节"));
+        }
+        let result = nano(input.trim_matches(space))?;
+        if flag(p, "requireValid")? && !result.valid {
+            return Err(err("地址不满足所选的严格校验要求"));
+        }
+        ctx.progress(1.0);
+        ctx.cancel.check()?;
+        Ok([
+            ("text".into(), PortValue::Text(result.text)),
+            ("address".into(), PortValue::Text(result.address)),
+            ("bytes".into(), PortValue::Bytes(result.payload.into())),
+            ("valid".into(), PortValue::Bool(result.valid)),
+            ("json".into(), PortValue::Json(result.metadata)),
+        ]
+        .into())
+    }
+}
 struct Address(bool);
 impl Node for Address {
     fn run(&self, inputs: &PortMap, p: &Value, ctx: &mut NodeCtx) -> Result<PortMap, CoreError> {
@@ -337,4 +430,36 @@ pub fn register(reg: &mut NodeRegistry) {
         });
         reg.register(d, Arc::new(move || Arc::new(Address(eth))));
     }
+    let mut d = desc(
+        "nano_address_inspect",
+        "numeric.address",
+        "Nano 地址识别",
+        CYAN,
+        vec![t_in()],
+        vec![
+            t_out(),
+            req("address", "规范地址（nano_ 前缀）", PortType::Text),
+            req("bytes", "公钥字节", PortType::Bytes),
+            req("valid", "输入地址有效", PortType::Bool),
+            req("json", "结构与校验信息", PortType::Json),
+        ],
+        vec![help(
+            ParamSpec::toggle("requireValid", "无效地址时报错", false),
+            "默认报告 Blake2b-40 校验不匹配但保留公钥字节供分析；开启后校验和必须正确。前缀、长度或字符非法始终报错。",
+        )],
+    );
+    d.description = "离线识别 Nano (XNO) 账户地址：nano_/xrb_ 前缀 + 60 位 Nano Base32，解出 32 字节 Ed25519 公钥并按 Blake2b-40（字节反序）校验；旧 xrb_ 前缀输出为规范 nano_ 地址。不访问网络、不查询余额。".into();
+    d.examples.push(crate::node::descriptor::NodeExample {
+        label: "入门样例".into(),
+        inputs: one(
+            "text",
+            PortValue::Text(
+                "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3".into(),
+            ),
+        ),
+        params: json!({}),
+    });
+    d.aliases
+        .extend(["Nano".into(), "XNO".into(), "RaiBlocks".into()]);
+    reg.register(d, Arc::new(|| Arc::new(NanoAddress)));
 }

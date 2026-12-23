@@ -23315,6 +23315,102 @@
     "cost": "cheap"
   },
   {
+    "id": "nano_address_inspect",
+    "category": "进制与数值",
+    "categoryId": "numeric",
+    "subcategoryId": "numeric.address",
+    "legacyCategories": [
+      "numeric.address"
+    ],
+    "aliases": [
+      "Nano",
+      "XNO",
+      "RaiBlocks",
+      "nano_address_inspect"
+    ],
+    "upstreamIds": [],
+    "family": "nano_address_inspect",
+    "presentation": {
+      "inlineParams": [
+        "requireValid"
+      ],
+      "previews": {
+        "address": "text",
+        "bytes": "hex",
+        "json": "json",
+        "text": "text",
+        "valid": "text"
+      }
+    },
+    "examples": [
+      {
+        "label": "入门样例",
+        "inputs": {
+          "text": {
+            "type": "text",
+            "value": "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3"
+          }
+        },
+        "params": {}
+      }
+    ],
+    "displayName": "Nano 地址识别",
+    "description": "离线识别 Nano (XNO) 账户地址：nano_/xrb_ 前缀 + 60 位 Nano Base32，解出 32 字节 Ed25519 公钥并按 Blake2b-40（字节反序）校验；旧 xrb_ 前缀输出为规范 nano_ 地址。不访问网络、不查询余额。",
+    "color": "#06b6d4",
+    "inputs": [
+      {
+        "name": "text",
+        "label": "输入",
+        "type": "text",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "text",
+        "label": "输出",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "address",
+        "label": "规范地址（nano_ 前缀）",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "bytes",
+        "label": "公钥字节",
+        "type": "bytes",
+        "required": true
+      },
+      {
+        "name": "valid",
+        "label": "输入地址有效",
+        "type": "bool",
+        "required": true
+      },
+      {
+        "name": "json",
+        "label": "结构与校验信息",
+        "type": "json",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "name": "requireValid",
+        "label": "无效地址时报错",
+        "widget": {
+          "kind": "toggle"
+        },
+        "default": false,
+        "description": "默认报告 Blake2b-40 校验不匹配但保留公钥字节供分析；开启后校验和必须正确。前缀、长度或字符非法始终报错。"
+      }
+    ],
+    "cost": "cheap"
+  },
+  {
     "id": "geo_plus_code_encode",
     "category": "进制与数值",
     "categoryId": "numeric",
